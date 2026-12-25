@@ -18,7 +18,7 @@ public class ProductsController : Controller
     // GET: PRODUCTS
     public async Task<IActionResult> Index()    
     {
-        return View(await _context.Products.ToListAsync());
+        return View(await _context.Products.Include(p => p.Category).ToListAsync());
     }
 
     // GET: PRODUCTS/Details/5
@@ -53,7 +53,7 @@ public class ProductsController : Controller
     [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,Name,Price,StockQuantity,CategoryId,Category")] Product product)
+    public async Task<IActionResult> Create([Bind("Id,Name,Price,StockQuantity,CategoryId")] Product product)
     {
         if (ModelState.IsValid)
         {
@@ -61,7 +61,7 @@ public class ProductsController : Controller
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name", product.CategoryId);
         return View(product);
     }
 
@@ -89,7 +89,7 @@ public class ProductsController : Controller
     [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Price,StockQuantity,CategoryId,Category")] Product product)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Price,StockQuantity,CategoryId")] Product product)
     {
         if (id != product.Id)
         {
@@ -116,7 +116,7 @@ public class ProductsController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
-        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name", product.CategoryId);
         return View(product);
     }
 

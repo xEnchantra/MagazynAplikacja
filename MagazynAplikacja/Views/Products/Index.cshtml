@@ -22,9 +22,6 @@
                 @Html.DisplayNameFor(model => model.StockQuantity)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.CategoryId)
-            </th>
-            <th>
                 @Html.DisplayNameFor(model => model.Category)
             </th>
             <th></th>
@@ -43,10 +40,7 @@
                 @Html.DisplayFor(model => item.StockQuantity)
             </td>
             <td>
-                @Html.DisplayFor(model => item.CategoryId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Category)
+                    @item.Category?.Name
             </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
