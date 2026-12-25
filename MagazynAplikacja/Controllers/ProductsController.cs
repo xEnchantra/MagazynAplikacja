@@ -1,8 +1,10 @@
 
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MagazynAplikacja.Models;
 using MagazynAplikacja.Data;
+using MagazynAplikacja.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.EntityFrameworkCore;
 
 public class ProductsController : Controller
 {
@@ -33,19 +35,22 @@ public class ProductsController : Controller
         {
             return NotFound();
         }
-
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
         return View(product);
     }
 
     // GET: PRODUCTS/Create
+    [Authorize(Roles = "Admin")]
     public IActionResult Create()
     {
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
         return View();
     }
 
     // POST: PRODUCTS/Create
     // To protect from overposting attacks, enable the specific properties you want to bind to.
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Id,Name,Price,StockQuantity,CategoryId,Category")] Product product)
@@ -56,10 +61,12 @@ public class ProductsController : Controller
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
         return View(product);
     }
 
     // GET: PRODUCTS/Edit/5
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -72,12 +79,14 @@ public class ProductsController : Controller
         {
             return NotFound();
         }
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
         return View(product);
     }
 
     // POST: PRODUCTS/Edit/5
     // To protect from overposting attacks, enable the specific properties you want to bind to.
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    [Authorize(Roles = "Admin")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Price,StockQuantity,CategoryId,Category")] Product product)
@@ -107,10 +116,12 @@ public class ProductsController : Controller
             }
             return RedirectToAction(nameof(Index));
         }
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
         return View(product);
     }
 
     // GET: PRODUCTS/Delete/5
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -125,10 +136,12 @@ public class ProductsController : Controller
             return NotFound();
         }
 
+        ViewData["CategoryId"] = new SelectList(_context.Categories, "Id", "Name");
         return View(product);
     }
 
     // POST: PRODUCTS/Delete/5
+    [Authorize(Roles = "Admin")]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
