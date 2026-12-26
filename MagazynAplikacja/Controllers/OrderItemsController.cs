@@ -14,133 +14,13 @@ public class OrderItemsController : Controller
     }
 
     // GET: ORDERITEMS
-    public async Task<IActionResult> Index()    
+    public async Task<IActionResult> Index()
     {
-        return View(await _context.OrderItems.ToListAsync());
-    }
+        var orderItems = _context.OrderItems
+            .Include(oi => oi.Order)
+            .Include(oi => oi.Product);
 
-    // GET: ORDERITEMS/Details/5
-    public async Task<IActionResult> Details(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var orderitem = await _context.OrderItems
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (orderitem == null)
-        {
-            return NotFound();
-        }
-
-        return View(orderitem);
-    }
-
-    // GET: ORDERITEMS/Create
-    public IActionResult Create()
-    {
-        return View();
-    }
-
-    // POST: ORDERITEMS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,OrderId,Order,ProductId,Product,Quantity")] OrderItem orderitem)
-    {
-        if (ModelState.IsValid)
-        {
-            _context.Add(orderitem);
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
-        }
-        return View(orderitem);
-    }
-
-    // GET: ORDERITEMS/Edit/5
-    public async Task<IActionResult> Edit(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var orderitem = await _context.OrderItems.FindAsync(id);
-        if (orderitem == null)
-        {
-            return NotFound();
-        }
-        return View(orderitem);
-    }
-
-    // POST: ORDERITEMS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,OrderId,Order,ProductId,Product,Quantity")] OrderItem orderitem)
-    {
-        if (id != orderitem.Id)
-        {
-            return NotFound();
-        }
-
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(orderitem);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!OrderItemExists(orderitem.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        return View(orderitem);
-    }
-
-    // GET: ORDERITEMS/Delete/5
-    public async Task<IActionResult> Delete(int? id)
-    {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
-        var orderitem = await _context.OrderItems
-            .FirstOrDefaultAsync(m => m.Id == id);
-        if (orderitem == null)
-        {
-            return NotFound();
-        }
-
-        return View(orderitem);
-    }
-
-    // POST: ORDERITEMS/Delete/5
-    [HttpPost, ActionName("Delete")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int? id)
-    {
-        var orderitem = await _context.OrderItems.FindAsync(id);
-        if (orderitem != null)
-        {
-            _context.OrderItems.Remove(orderitem);
-        }
-
-        await _context.SaveChangesAsync();
-        return RedirectToAction(nameof(Index));
+        return View(await orderItems.ToListAsync());
     }
 
     private bool OrderItemExists(int? id)

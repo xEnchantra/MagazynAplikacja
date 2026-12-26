@@ -1,4 +1,4 @@
-@model MagazynAplikacja.Models.Order
+@model MagazynAplikacja.Models.OrderCreateViewModel
 
 @{
     ViewData["Title"] = "Edit";
@@ -14,19 +14,28 @@
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="Id" />
             <div class="form-group">
-                <label asp-for="OrderDate" class="control-label"></label>
-                <input asp-for="OrderDate" class="form-control" />
-                <span asp-validation-for="OrderDate" class="text-danger"></span>
-            </div>
-            <div class="form-group">
                 <label asp-for="CustomerName" class="control-label"></label>
                 <input asp-for="CustomerName" class="form-control" />
                 <span asp-validation-for="CustomerName" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="OrderItems" class="control-label"></label>
-                <input asp-for="OrderItems" class="form-control" />
-                <span asp-validation-for="OrderItems" class="text-danger"></span>
+                <label class="control-label">Produkty</label>
+                @for (int i = 0; i < Model.Products.Count; i++)
+                {
+                    <div class="d-flex align-items-center">
+                        <input asp-for="Products[i].Selected" type="checkbox" />
+                        <input asp-for="Products[i].ProductId" type="hidden" />
+                        <input asp-for="Products[i].Name" type="hidden" />
+                        <input asp-for="Products[i].Price" type="hidden" />
+                        <input asp-for="Products[i].StockQuantity" type="hidden" />
+
+                        <label asp-for="Products[i].Selected">
+                            @Model.Products[i].Name (quantity: @Model.Products[i].StockQuantity)
+                        </label>
+
+                        <input asp-for="Products[i].Quantity" type="number" min="1" class="form-control" style="width:90px" />
+                    </div>
+                }
             </div>
             <div class="form-group">
                 <input type="submit" value="Save" class="btn btn-primary" />

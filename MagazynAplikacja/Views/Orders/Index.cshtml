@@ -33,12 +33,21 @@
             <td>
                 @Html.DisplayFor(model => item.CustomerName)
             </td>
-            <td>
-                @Html.DisplayFor(model => item.OrderItems)
-            </td>
+                <td>
+                    @if (item.OrderItems != null && item.OrderItems.Any())
+                    {
+                        @foreach (var oi in item.OrderItems)
+                        {
+                            <div>@(oi.Product?.Name ?? "Produkt") x @oi.Quantity</div>
+                        }
+                    }
+                    else
+                    {
+                        <span>Brak</span>
+                    }
+                </td>
             <td>
                 <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
                 <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
             </td>
         </tr>

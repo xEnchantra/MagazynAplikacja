@@ -14,9 +14,14 @@ public class OrdersController : Controller
     }
 
     // GET: ORDERS
-    public async Task<IActionResult> Index()    
+    public async Task<IActionResult> Index()
     {
-        return View(await _context.Orders.ToListAsync());
+        var orders = await _context.Orders
+            .Include(o => o.OrderItems)
+                .ThenInclude(oi => oi.Product)
+            .ToListAsync();
+
+        return View(orders);
     }
 
     // GET: ORDERS/Details/5
@@ -38,9 +43,22 @@ public class OrdersController : Controller
     }
 
     // GET: ORDERS/Create
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        return View();
+        var vm = new OrderCreateViewModel
+        {
+            Products = await _context.Products
+                .Select(p => new OrderProductItemViewModel
+                {
+                    ProductId = p.Id,
+                    Name = p.Name,
+                    Price = p.Price,
+                    StockQuantity = p.StockQuantity
+                })
+                .ToListAsync()
+        };
+
+        return View(vm);
     }
 
     // POST: ORDERS/Create
@@ -48,39 +66,73 @@ public class OrdersController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("Id,OrderDate,CustomerName,OrderItems")] Order order)
+    public async Task<IActionResult> Create(OrderCreateViewModel vm)
     {
-        if (ModelState.IsValid)
+        var chosen = vm.Products.Where(p => p.Selected && p.Quantity > 0).ToList();
+        if (!chosen.Any())
         {
-            foreach (var item in order.OrderItems)
-            {
-                var product = await _context.Products.FindAsync(item.ProductId);
-                if (product != null)
-                {
-                    product.StockQuantity -= item.Quantity;
-                }
-            }
-            _context.Add(order);
-            await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            ModelState.AddModelError("", "Wybierz co najmniej jeden produkt.");
+            return View(vm);
         }
-        return View(order);
+
+        var order = new Order
+        {
+            CustomerName = vm.CustomerName,
+            OrderDate = DateTime.Now,
+            OrderItems = new List<OrderItem>()
+        };
+
+        foreach (var item in chosen)
+        {
+            var product = await _context.Products.FindAsync(item.ProductId);
+            if (product == null) continue;
+
+            product.StockQuantity -= item.Quantity;
+            order.OrderItems.Add(new OrderItem
+            {
+                ProductId = product.Id,
+                Quantity = item.Quantity
+            });
+
+        }
+        _context.Add(order);
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: ORDERS/Edit/5
     public async Task<IActionResult> Edit(int? id)
     {
-        if (id == null)
-        {
-            return NotFound();
-        }
+        if (id == null) return NotFound();
 
-        var order = await _context.Orders.FindAsync(id);
-        if (order == null)
+        var order = await _context.Orders
+            .Include(o => o.OrderItems)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order == null) return NotFound();
+
+        var products = await _context.Products.ToListAsync();
+
+        var vm = new OrderCreateViewModel
         {
-            return NotFound();
-        }
-        return View(order);
+            Id = order.Id,
+            CustomerName = order.CustomerName,
+            Products = products.Select(p =>
+            {
+                var existing = order.OrderItems.FirstOrDefault(oi => oi.ProductId == p.Id);
+                return new OrderProductItemViewModel
+                {
+                    ProductId = p.Id,
+                    Name = p.Name,
+                    Price = p.Price,
+                    StockQuantity = p.StockQuantity,
+                    Selected = existing != null,
+                    Quantity = existing?.Quantity ?? 1
+                };
+            }).ToList()
+        };
+
+        return View(vm);
     }
 
     // POST: ORDERS/Edit/5
@@ -88,34 +140,58 @@ public class OrdersController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,OrderDate,CustomerName,OrderItems")] Order order)
+    public async Task<IActionResult> Edit(int id, OrderCreateViewModel vm)
     {
-        if (id != order.Id)
+        if (id != vm.Id) return NotFound();
+
+        var order = await _context.Orders
+            .Include(o => o.OrderItems)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order == null) return NotFound();
+
+        var chosen = vm.Products.Where(p => p.Selected && p.Quantity > 0).ToList();
+        if (!chosen.Any())
         {
-            return NotFound();
+            ModelState.AddModelError("", "Wybierz przynajmniej jeden produkt.");
+            return View(vm);
         }
 
-        if (ModelState.IsValid)
+        foreach (var oldItem in order.OrderItems)
         {
-            try
+            var oldProduct = await _context.Products.FindAsync(oldItem.ProductId);
+            if (oldProduct != null)
             {
-                _context.Update(order);
-                await _context.SaveChangesAsync();
+                oldProduct.StockQuantity += oldItem.Quantity;
             }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!OrderExists(order.Id))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
         }
-        return View(order);
+
+        _context.OrderItems.RemoveRange(order.OrderItems);
+        order.CustomerName = vm.CustomerName;
+        order.OrderItems = new List<OrderItem>();
+
+        foreach (var item in chosen)
+        {
+            var product = await _context.Products.FindAsync(item.ProductId);
+            if (product == null) continue;
+
+            if (product.StockQuantity < item.Quantity)
+            {
+                ModelState.AddModelError("", $"Za mało towaru: {product.Name}.");
+                return View(vm);
+            }
+
+            product.StockQuantity -= item.Quantity;
+            order.OrderItems.Add(new OrderItem
+            {
+                OrderId = order.Id,
+                ProductId = product.Id,
+                Quantity = item.Quantity
+            });
+        }
+
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: ORDERS/Delete/5
@@ -139,13 +215,25 @@ public class OrdersController : Controller
     // POST: ORDERS/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> DeleteConfirmed(int? id)
+    public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var order = await _context.Orders.FindAsync(id);
-        if (order != null)
+        var order = await _context.Orders
+            .Include(o => o.OrderItems)
+            .FirstOrDefaultAsync(o => o.Id == id);
+
+        if (order == null) return NotFound();
+
+        foreach (var item in order.OrderItems)
         {
-            _context.Orders.Remove(order);
+            var product = await _context.Products.FindAsync(item.ProductId);
+            if (product != null)
+            {
+                product.StockQuantity += item.Quantity;
+            }
         }
+
+        _context.OrderItems.RemoveRange(order.OrderItems);
+        _context.Orders.Remove(order);
 
         await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
